@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yura Rugs — Visualizer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg:#fff; --ink:#1a1a1a; --muted:#8a8a8a; --line:#ececec;
+    --chip:#f4f4f4; --dark:#1c1c1c; --overlay:rgba(90,90,90,.55);
+  }
+  body {
+    font-family:'Helvetica Neue',Arial,sans-serif; color:var(--ink);
+    background:#d8d6d2; -webkit-font-smoothing:antialiased;
+  }
+
+  /* store page behind */
+  .store { position:fixed; inset:0; background:#efefef; }
+  .navbar { display:flex; align-items:center; gap:40px; padding:22px 48px;
+    font-size:15px; letter-spacing:1px; color:#2b2b2b; }
+  .logo { font-weight:700; font-size:22px; letter-spacing:3px; display:flex; align-items:center; gap:10px; }
+  .logo .mark { font-weight:800; font-size:26px; color:#111; }
+  .nav-links { display:flex; gap:34px; margin-left:30px; font-weight:500; }
+  .nav-links span { cursor:pointer; white-space:nowrap; }
+  .nav-icons { margin-left:auto; display:flex; gap:26px; font-size:20px; }
+
+  .overlay { position:fixed; inset:0; background:var(--overlay); z-index:10; }
+
+  /* modal */
+  .modal { position:fixed; top:34px; left:34px; right:34px; bottom:24px;
+    background:var(--bg); border-radius:14px; z-index:20;
+    display:grid; grid-template-rows:auto 1fr; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.25); }
+
+  .modal-head { display:flex; align-items:center; padding:22px 28px 14px; }
+  .modal-title { font-size:21px; font-weight:700; }
+  .head-actions { margin-left:auto; display:flex; align-items:center; gap:26px; }
+  .action { display:flex; flex-direction:column; align-items:center; gap:7px;
+    font-size:12px; color:#333; cursor:pointer; }
+  .action .circle { width:46px; height:46px; border-radius:50%; background:var(--dark);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .close-x { width:40px; height:40px; border-radius:50%; display:flex;
+    align-items:center; justify-content:center; font-size:24px; color:#333;
+    cursor:pointer; margin-left:6px; }
+  .close-x:hover { background:#f1f1f1; }
+
+  /* body split — narrower product panel */
+  .modal-body { display:grid; grid-template-columns:460px 1fr; min-height:0; }
+
+  /* left: product selector */
+  .panel { border-top:1px solid var(--line); padding:22px 26px; overflow-y:auto; }
+  .panel-head { display:flex; align-items:center; gap:12px; margin-bottom:22px; }
+  .panel-head h2 { font-size:23px; font-weight:700; }
+  .toggle-group { margin-left:auto; display:flex; gap:9px; }
+  .icon-btn { width:38px; height:38px; border-radius:50%; background:var(--chip);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    font-size:16px; color:#444; border:none; }
+  .icon-btn.active { background:#111; color:#fff; }
+
+  .product-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 12px; }
+  .product { position:relative; cursor:pointer; border-radius:4px; }
+  .product img { width:100%; display:block; border-radius:3px; }
+  .product.selected { outline:2px solid #111; outline-offset:5px; border-radius:2px; }
+
+  /* right scene */
+  .scene { display:grid; grid-template-rows:auto 1fr auto; background:#fff;
+    border-top:1px solid var(--line); min-height:0; }
+  .powered { text-align:center; font-size:12px; color:var(--muted); padding:12px 0;
+    display:flex; align-items:center; justify-content:center; gap:6px; }
+  .powered b { color:#a24ad0; font-weight:700; }
+
+  .stage { position:relative; margin:0 20px; background:#e9e7e3;
+    border-radius:4px; overflow:hidden; min-height:0; }
+  .stage-top { position:absolute; top:14px; right:14px; width:34px; height:34px;
+    border-radius:50%; background:rgba(255,255,255,.85); display:flex;
+    align-items:center; justify-content:center; font-size:16px; color:#333; z-index:3; }
+  .room-img { width:100%; height:100%; object-fit:cover; display:block; }
+
+  .scene-foot { display:flex; justify-content:center; gap:16px; padding:22px 0; flex-wrap:wrap; }
+  .pill { padding:15px 26px; border-radius:30px; background:#fff; border:1px solid #e3e3e3;
+    font-size:13px; font-weight:700; letter-spacing:.5px; cursor:pointer;
+    box-shadow:0 2px 6px rgba(0,0,0,.05); }
+  .pill:hover { background:#fafafa; }
+
+  .currency { position:fixed; bottom:18px; left:18px; z-index:25; background:#fff;
+    border-radius:24px; padding:10px 16px; display:flex; align-items:center; gap:8px;
+    font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.15); }
+  .flag { width:26px; height:18px; border-radius:3px; overflow:hidden;
+    display:inline-flex; flex-direction:column; }
+  .flag span { flex:1; } .flag .s{background:#ff9933;} .flag .g{background:#138808;}
+  .flag .w{background:#fff;position:relative;}
+  .flag .w::after{content:"";position:absolute;inset:0;margin:auto;width:6px;height:6px;
+    border:1.2px solid #000080;border-radius:50%;}
+  .gi { font-style:normal; line-height:1; }
+
+  /* rug sizes popup */
+  .pill-wrap { position:relative; }
+  .size-pop { position:absolute; left:0; bottom:calc(100% + 16px); transform:translateY(10px);
+    width:360px; max-width:80vw; background:#fff; border-radius:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.22); border:1px solid #eee; padding:18px 20px 20px;
+    z-index:30; opacity:0; visibility:hidden; transition:.2s ease; }
+  .size-pop.open { opacity:1; visibility:visible; transform:translateY(0); }
+  .size-pop::after { content:""; position:absolute; left:72px; bottom:-9px; transform:rotate(45deg);
+    width:18px; height:18px; background:#fff; border-right:1px solid #eee; border-bottom:1px solid #eee; }
+  .size-pop-head { display:flex; align-items:center; margin-bottom:14px; }
+  .size-pop-head h3 { font-size:16px; font-weight:700; }
+  .size-pop-head .x { margin-left:auto; cursor:pointer; font-size:18px; color:#777; }
+  .unit-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .unit-row .lbl { font-size:12px; color:#888; font-weight:600; letter-spacing:.5px; }
+  .unit-toggle { margin-left:auto; display:inline-flex; background:#f2f2f2; border-radius:20px; padding:3px; }
+  .unit-toggle button { border:none; background:transparent; padding:6px 14px; border-radius:16px;
+    font-size:12px; font-weight:700; color:#555; cursor:pointer; }
+  .unit-toggle button.active { background:#111; color:#fff; }
+  .size-list { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; }
+  .size-item { display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
+    border:1px solid #eee; border-radius:10px; cursor:pointer; font-size:14px; }
+  .size-item:hover { border-color:#111; }
+  .size-item.active { border-color:#111; background:#111; color:#fff; }
+  .size-item .dim { font-weight:700; }
+  .size-item .u { font-size:11px; opacity:.7; letter-spacing:.5px; }
+
+  /* custom size row + inputs */
+  .size-item.custom { border-style:dashed; justify-content:center; gap:8px; font-weight:700; }
+  .size-item.custom.active { border-style:solid; }
+  .custom-box { border:1px solid #eee; border-radius:10px; padding:14px; background:#fafafa; }
+  .custom-head { display:flex; align-items:center; margin-bottom:12px; }
+  .custom-head span.title { font-size:14px; font-weight:700; }
+  .custom-head .back-x { margin-left:auto; cursor:pointer; font-size:17px; color:#777; width:26px; height:26px;
+    display:flex; align-items:center; justify-content:center; border-radius:50%; }
+  .custom-head .back-x:hover { background:#ececec; color:#111; }
+  .custom-fields { display:flex; align-items:flex-end; gap:10px; }
+  .field { flex:1; }
+  .field label { display:block; font-size:11px; color:#888; font-weight:700; letter-spacing:.5px; margin-bottom:5px; }
+  .field .inp { display:flex; align-items:center; background:#fff; border:1px solid #ddd; border-radius:8px; padding:0 10px; }
+  .field .inp input { border:none; outline:none; width:100%; padding:10px 0; font-size:15px; font-weight:700; color:#111; background:transparent; }
+  .field .inp.auto { background:#f0ecf5; border-color:#e2d8ee; }
+  .field .inp.auto input { color:#6a4a8c; cursor:default; }
+  .field .inp .suf { font-size:11px; color:#999; font-weight:700; letter-spacing:.5px; }
+  .custom-x { align-self:flex-end; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:22px; color:#777; padding-bottom:4px; }
+  .custom-hint { font-size:11px; color:#999; margin-top:9px; }
+  .custom-done { margin-top:14px; width:100%; border:none; background:#111; color:#fff;
+    font-size:13px; font-weight:700; letter-spacing:.5px; padding:13px; border-radius:24px; cursor:pointer; }
+  .custom-done:hover { background:#000; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+</style>
+</head>
+<body>
+
+  <div class="store">
+    <div class="navbar">
+      <div class="logo"><span class="mark">VP</span> YURA RUGS</div>
+      <div class="nav-links">
+        <span>HOME</span><span>SHOP ▾</span><span>DISCOVER ▾</span>
+        <span>CUSTOM &amp; BESPOKE</span><span>RUG AID</span>
+      </div>
+      <div class="nav-icons">
+        <span class="gi">🔍</span><span class="gi">👤</span><span class="gi">♡</span><span class="gi">🛍</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay"></div>
+
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Transitional Wool Beige Handknotted Rug</div>
+      <div class="head-actions">
+        <div class="action"><span class="circle gi">↺</span>Reset</div>
+        <div class="action"><span class="circle gi">▣</span>Compare</div>
+        <div class="action"><span class="circle gi">↓</span>Download</div>
+        <div class="action"><span class="circle gi">♥</span>Wishlist</div>
+        <div class="close-x gi">✕</div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <!-- left panel -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Select Products</h2>
+          <div class="toggle-group">
+            <button class="icon-btn gi">☰</button>
+            <button class="icon-btn active gi">▦</button>
+          </div>
+          <button class="icon-btn gi">🔍</button>
+          <button class="icon-btn gi">⇅</button>
+        </div>
+
+        <div class="product-grid">
+          <div class="product"><img src="assets/t1.jpg" alt=""></div>
+          <div class="product selected"><img src="assets/t2.jpg" alt=""></div>
+          <div class="product"><img src="assets/t3.jpg" alt=""></div>
+          <div class="product"><img src="assets/t4.jpg" alt=""></div>
+          <div class="product"><img src="assets/t5.jpg" alt=""></div>
+          <div class="product"><img src="assets/t6.jpg" alt=""></div>
+          <div class="product"><img src="assets/t7.jpg" alt=""></div>
+          <div class="product"><img src="assets/t8.jpg" alt=""></div>
+          <div class="product"><img src="assets/t9.jpg" alt=""></div>
+          <div class="product"><img src="assets/t10.jpg" alt=""></div>
+          <div class="product"><img src="assets/t11.jpg" alt=""></div>
+          <div class="product"><img src="assets/t12.jpg" alt=""></div>
+          <div class="product"><img src="assets/t13.jpg" alt=""></div>
+          <div class="product"><img src="assets/t14.jpg" alt=""></div>
+          <div class="product"><img src="assets/t15.jpg" alt=""></div>
+          <div class="product"><img src="assets/t16.jpg" alt=""></div>
+          <div class="product"><img src="assets/t17.jpg" alt=""></div>
+          <div class="product"><img src="assets/t18.jpg" alt=""></div>
+        </div>
+      </div>
+
+      <!-- right scene -->
+      <div class="scene">
+        <div class="powered">Powered By <b>⌂ homeXperia</b></div>
+        <div class="stage">
+          <div class="stage-top gi">⤢</div>
+          <img class="room-img" src="assets/room.jpg" alt="Room preview with rug">
+        </div>
+        <div class="scene-foot">
+          <div class="pill-wrap">
+            <div class="pill" id="viewSizesBtn">VIEW RUG SIZES</div>
+
+          <!-- Rug sizes popup -->
+          <div class="size-pop" id="sizePop">
+            <div class="size-pop-head">
+              <h3>Rug Sizes</h3>
+              <span class="x gi" id="sizePopClose">✕</span>
+            </div>
+            <div class="unit-row">
+              <span class="lbl">UNIT</span>
+              <div class="unit-toggle" id="unitToggle">
+                <button data-unit="ft" class="active">Feet</button>
+                <button data-unit="cm">CM</button>
+                <button data-unit="in">Inches</button>
+              </div>
+            </div>
+            <div class="size-list" id="sizeList"></div>
+          </div>
+          </div><!-- /pill-wrap -->
+          <div class="pill">CHANGE ROOM</div>
+          <div class="pill">HIDE PIN</div>
+          <div class="pill">ADJUST SIZE</div>
+          <div class="pill">ADD TO CART</div>
+        </div><!-- /scene-foot -->
+      </div><!-- /scene -->
+    </div>
+  </div>
+
+  <div class="currency">
+    <span class="flag"><span class="s"></span><span class="w"></span><span class="g"></span></span>
+    INR ▾
+  </div>
+
+  <script>
+    // Base rug sizes in feet [width, height]; label marks runners
+    const SIZES = [
+      { w: 2,   h: 3,  label: "Scatter" },
+      { w: 2.5, h: 8,  label: "Runner" },
+      { w: 3,   h: 5,  label: "" },
+      { w: 4,   h: 6,  label: "" },
+      { w: 5,   h: 8,  label: "" },
+      { w: 6,   h: 9,  label: "" },
+      { w: 8,   h: 10, label: "" },
+      { w: 9,   h: 12, label: "Large" },
+    ];
+
+    const UNITS = {
+      ft: { name: "FT", factor: 1,       dec: 1 },
+      cm: { name: "CM", factor: 30.48,   dec: 0 },
+      in: { name: "IN", factor: 12,      dec: 0 },
+    };
+
+    let currentUnit = "ft";
+    let selectedSize = 4; // default highlighted standard-size index
+    let customMode = false;
+    let customAR  = SIZES[selectedSize].w / SIZES[selectedSize].h; // width/height ratio
+    let customW_ft = SIZES[selectedSize].w; // stored internally in feet
+    let customH_ft = SIZES[selectedSize].h;
+
+    const pop        = document.getElementById("sizePop");
+    const btn        = document.getElementById("viewSizesBtn");
+    const closeBtn   = document.getElementById("sizePopClose");
+    const listEl     = document.getElementById("sizeList");
+    const unitToggle = document.getElementById("unitToggle");
+
+    function fmt(valFt) {
+      const u = UNITS[currentUnit];
+      const v = valFt * u.factor;
+      return u.dec === 0 ? Math.round(v) : (Math.round(v * 10) / 10);
+    }
+
+    function customBoxHTML(u) {
+      return `
+        <div class="custom-box">
+          <div class="custom-head">
+            <span class="title">Custom Size</span>
+            <span class="back-x gi" data-custom-close="1">✕</span>
+          </div>
+          <div class="custom-fields">
+            <div class="field">
+              <label>HEIGHT</label>
+              <div class="inp"><input type="number" min="0" step="any" id="cH" value="${fmt(customH_ft)}" placeholder="Enter height"><span class="suf">${u.name}</span></div>
+            </div>
+            <span style="padding-bottom:12px;font-weight:700;color:#aaa;">×</span>
+            <div class="field">
+              <label>WIDTH <span style="color:#a24ad0;">(auto)</span></label>
+              <div class="inp auto"><input type="number" id="cW" value="${fmt(customW_ft)}" readonly tabindex="-1"><span class="suf">${u.name}</span></div>
+            </div>
+          </div>
+          <button class="custom-done" data-custom-done="1">DONE</button>
+        </div>`;
+    }
+
+    function renderSizes() {
+      const u = UNITS[currentUnit];
+
+      // CUSTOM ENTRY VIEW — hide the size list / CTA, show only the inputs + cross
+      if (customMode) {
+        listEl.innerHTML = customBoxHTML(u);
+        listEl.querySelector("[data-custom-close]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          customMode = false;
+          renderSizes();
+        });
+        const cW = document.getElementById("cW");
+        const cH = document.getElementById("cH");
+        cH.addEventListener("input", () => {
+          const val = parseFloat(cH.value);
+          if (isNaN(val) || val <= 0) { cW.value = ""; return; }
+          customH_ft = val / u.factor;
+          customW_ft = customH_ft * customAR;
+          cW.value = fmt(customW_ft);
+        });
+        listEl.querySelector("[data-custom-done]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          // apply the custom size, then close the popup
+          closePop();
+        });
+        return;
+      }
+
+      // LIST VIEW — custom CTA on top, then standard sizes
+      let html = `
+        <div class="size-item custom" data-custom="1">
+          <span>＋ Custom Size</span>
+        </div>`;
+      html += SIZES.map((s, i) => `
+        <div class="size-item ${i === selectedSize ? "active" : ""}" data-i="${i}">
+          <span>${s.label ? s.label : "Standard"}</span>
+          <span class="dim">${fmt(s.w)} × ${fmt(s.h)} <span class="u">${u.name}</span></span>
+        </div>`).join("");
+      listEl.innerHTML = html;
+
+      listEl.querySelectorAll(".size-item[data-i]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedSize = +el.dataset.i;
+          renderSizes();
+        });
+      });
+      listEl.querySelector("[data-custom]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        // seed custom from the last selected standard size
+        customAR   = SIZES[selectedSize].w / SIZES[selectedSize].h;
+        customW_ft = SIZES[selectedSize].w;
+        customH_ft = SIZES[selectedSize].h;
+        customMode = true;
+        renderSizes();
+      });
+    }
+
+    function openPop()  { renderSizes(); pop.classList.add("open"); }
+    function closePop() { pop.classList.remove("open"); }
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pop.classList.contains("open") ? closePop() : openPop();
+    });
+    closeBtn.addEventListener("click", closePop);
+
+    unitToggle.querySelectorAll("button").forEach(b => {
+      b.addEventListener("click", () => {
+        currentUnit = b.dataset.unit;
+        unitToggle.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        renderSizes();
+      });
+    });
+
+    // close when clicking outside the popup
+    document.addEventListener("click", (e) => {
+      if (pop.classList.contains("open") && !pop.contains(e.target) && e.target !== btn) {
+        closePop();
+      }
+    });
+  </script>
+
+</body>
+</html>
