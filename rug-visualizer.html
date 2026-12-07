@@ -568,6 +568,7 @@
     .modal.step2 .scene-foot .size-pop { right:auto; left:22px; width:230px; bottom:5%; }
     .modal.step2 .scene-foot #sizeDlg { left:auto; right:22px; width:280px; }
   }
+  .wl-cart { margin-top:10px; border:none; background:#1a1a1a; color:#fff; border-radius:10px; padding:10px 18px; font:700 13px 'Roboto',Arial,sans-serif; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -1376,11 +1377,15 @@
       document.getElementById("wishFoot").hidden = wish.has(selSku);
       const list = document.getElementById("wishList");
       list.innerHTML = items.map(p => `<div class="cd-row" data-sku="${p.sku}"><img src="assets/products/${p.sku}.webp" alt=""><div class="cd-main">
-          <div class="cd-top">${p.name}</div>${priceHTML(p)}<button class="wl-link">View in room</button></div>
+          <div class="cd-top">${p.name}</div>${priceHTML(p)}<button class="wl-cart">Add to cart</button></div>
           <button class="cd-trash" aria-label="Remove">${TRASH}</button></div>`).join("") || '<div class="cart-empty">Your wishlist is empty. Tap a heart to save a rug.</div>';
       list.querySelectorAll(".cd-row").forEach(row => {
         row.querySelector(".cd-trash").addEventListener("click", (e) => { e.stopPropagation(); toggleWish(row.dataset.sku); });
-        row.querySelector(".wl-link").addEventListener("click", () => { selectProduct(row.dataset.sku); wishDlg.hidden = true; });
+        row.querySelector(".wl-cart").addEventListener("click", (e) => {
+          e.stopPropagation();   // keep the size popup from closing straight away
+          selectProduct(row.dataset.sku); wishDlg.hidden = true;
+          modal.classList.remove("sheet-full"); renderRug(); openSizeDialog();   // confirm the size first
+        });
       });
     }
     document.getElementById("btnWish").addEventListener("click", () => { renderWish(); wishDlg.hidden = false; });
