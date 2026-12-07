@@ -590,17 +590,11 @@
   .size-pop #sizeDlgConfirm { border-radius:9px; }  /* same corners as the other CTAs */
   .product-grid:not(.list) .product.selected { outline-width:1px; }
   .product-grid.list .product.selected { border-width:1px; }
-  /* sheet handle: slim grabber + one chevron that flips */
-  @media (max-width:600px) {
-    .sheet-handle { padding:0; }
-    .sheet-handle button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 40px 2px; }
-    .sheet-handle i { width:36px; height:4px; margin:0; border-radius:2px; background:#d4d4d4; }
-    .sheet-handle svg { width:20px; height:16px; stroke:#333333; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s; }
-    .modal.sheet-full .sheet-handle svg { transform:rotate(180deg); }
-  }
-  @media (max-width:600px) {  /* handle icon drawn like the header icons */
-    .sheet-handle button { padding:3px 40px 0; }
-    .sheet-handle svg { width:28px; height:28px; stroke-width:1.5; }
+  @media (max-width:600px) {  /* sheet handle: header-icon strokes, short thin centre line */
+    .sheet-handle { padding:4px 0 2px; }
+    .sheet-handle button { display:block; padding:0 30px; }
+    .sheet-handle svg { width:18px; height:13px; stroke:#333333; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+    .sheet-handle i { width:26px; height:2px; margin:1px 0; border-radius:1px; background:#333333; }
   }
 </style>
 </head>
@@ -683,7 +677,9 @@
       <!-- left panel -->
       <div class="panel">
         <div class="sheet-handle">
-          <button id="sheetToggle" aria-label="Show more products" aria-expanded="false"><svg viewBox="0 0 32 32"><path d="M9.5 16l6.5-6.5 6.5 6.5M7 23h18"/></svg></button>
+          <button id="sheetUp" aria-label="Show more products"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+          <i></i>
+          <button id="sheetDown" aria-label="Show room"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="panel-head">
           <h2>Select Products</h2>
@@ -1482,8 +1478,9 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { wishDlg.hidden = true; compareDlg.hidden = true; } });
 
     // ---- phone product sheet: up = full list, down = back to the room ----
-    const setSheet = (full) => { modal.classList.toggle("sheet-full", full); const t = document.getElementById("sheetToggle"); t.setAttribute("aria-expanded", full); t.setAttribute("aria-label", full ? "Show room" : "Show more products"); if (!full) requestAnimationFrame(renderRug); };
-    document.getElementById("sheetToggle").addEventListener("click", () => setSheet(!modal.classList.contains("sheet-full")));
+    const setSheet = (full) => { modal.classList.toggle("sheet-full", full); if (!full) requestAnimationFrame(renderRug); };
+    document.getElementById("sheetUp").addEventListener("click", () => setSheet(true));
+    document.getElementById("sheetDown").addEventListener("click", () => setSheet(false));
   </script>
 
 </body>
