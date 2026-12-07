@@ -578,6 +578,9 @@
   .modal .product-grid .product .heart { width:20px; height:20px; right:calc(25% - 14px); top:calc(9% - 8px); }
   .modal .product-grid .product .heart svg { width:13px; height:13px; }
   .modal .product-grid.list .product .heart { right:auto; left:73px; top:7px; }
+  /* equal space above and beside the rug, so the heart sits the same distance from top and right */
+  .modal .product-grid:not(.list) .product { aspect-ratio:1/1.525; }
+  .modal .product-grid:not(.list) .product .heart { top:calc(16.39% - 14px); right:calc(25% - 14px); }
 </style>
 </head>
 <body>
