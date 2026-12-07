@@ -598,6 +598,10 @@
     .sheet-handle svg { width:20px; height:16px; stroke:#333333; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s; }
     .modal.sheet-full .sheet-handle svg { transform:rotate(180deg); }
   }
+  @media (max-width:600px) {  /* handle icon drawn like the header icons */
+    .sheet-handle button { padding:3px 40px 0; }
+    .sheet-handle svg { width:28px; height:28px; stroke-width:1.5; }
+  }
 </style>
 </head>
 <body>
@@ -679,7 +683,7 @@
       <!-- left panel -->
       <div class="panel">
         <div class="sheet-handle">
-          <button id="sheetToggle" aria-label="Show more products" aria-expanded="false"><i></i><svg viewBox="0 0 24 24"><path d="M6 14.5l6-5 6 5"/></svg></button>
+          <button id="sheetToggle" aria-label="Show more products" aria-expanded="false"><svg viewBox="0 0 32 32"><path d="M9.5 16l6.5-6.5 6.5 6.5M7 23h18"/></svg></button>
         </div>
         <div class="panel-head">
           <h2>Select Products</h2>
