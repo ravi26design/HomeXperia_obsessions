@@ -418,10 +418,6 @@
   .size-pop.pop-right::after { left:auto; right:40px; }
   #sizeDlg .size-list { max-height:min(210px, 26vh); }
   #sizeDlg .size-item { flex:none; }
-  .fabric-zoom { position:absolute; z-index:35; width:170px; background:#fff; border-radius:12px; padding:5px; box-shadow:0 18px 50px rgba(0,0,0,.28); pointer-events:none; opacity:0; visibility:hidden; transition:opacity .15s; }
-  .fabric-zoom.show { opacity:1; visibility:visible; }
-  .fz-img { width:100%; aspect-ratio:1; border-radius:9px; background-repeat:no-repeat; background-color:#fff; }
-  .fz-cap { font:500 12px 'Roboto',Arial,sans-serif; color:#555; padding:8px 4px 2px; text-align:center; }
   .dlg.drawer { top:64px; padding:0; align-items:stretch; justify-content:flex-end; }
   .cart-drawer { width:420px; max-width:100%; height:100%; background:#fff; display:flex; flex-direction:column; text-align:left; color:#111; }
   .cd-head { display:flex; align-items:center; gap:14px; padding:18px 20px; border-bottom:1px solid #eee; }
@@ -645,7 +641,6 @@
         </div>
       </div>
     </div>
-    <div class="fabric-zoom" id="fabricZoom" aria-hidden="true"><div class="fz-img" id="fzImg"></div></div>
 
     <div class="modal-body">
       <!-- left panel -->
@@ -709,7 +704,6 @@
           </div><!-- /pill-wrap -->
           <div class="pill" id="btnChangeRoom">CHANGE ROOM</div>
           <div class="pill" id="btnPin">HIDE PIN</div>
-          <div class="pill" id="btnAdjust">ADJUST SIZE</div>
           <div class="pill-wrap">
             <div class="pill" id="btnAddCart">ADD TO CART</div>
             <div class="size-pop pop-right" id="sizeDlg" role="dialog" aria-label="Confirm size">
@@ -1187,14 +1181,8 @@
     document.getElementById("btnReset").addEventListener("click", () => {
       offX = 0; offY = 0; rot = 0; scaleK = 1; selectedSize = DEFAULT_SIZE; customMode = false;
       layerEl.classList.remove("adjust", "nopin");
-      document.getElementById("btnAdjust").classList.remove("active");
       document.getElementById("btnPin").textContent = "HIDE PIN";
       closePop(); resetZoom(); renderRug();
-    });
-    document.getElementById("btnAdjust").addEventListener("click", (e) => {
-      const on = layerEl.classList.toggle("adjust");
-      e.currentTarget.classList.toggle("active", on);
-      if (on) { layerEl.classList.remove("nopin"); const b = document.getElementById("btnPin"); b.textContent = "HIDE PIN"; }
     });
     document.getElementById("btnPin").addEventListener("click", (e) => {
       const hidden = layerEl.classList.toggle("nopin");
@@ -1306,43 +1294,6 @@
       }));
     }
     const openCart = () => { renderCart(); cartDlg.hidden = false; };
-    // ---- hover a rug (in the room or in the list): magnified fabric detail beside it ----
-    const fabricZoom = document.getElementById("fabricZoom"), fzImg = document.getElementById("fzImg");
-    const FZ = 5;   // background is 5x the panel width
-    const hideFabric = () => fabricZoom.classList.remove("show");
-    function showFabric(src, fx, fy, ratio, e) {
-      const m = fabricZoom.offsetParent.getBoundingClientRect();
-      const w = fabricZoom.offsetWidth, h = fabricZoom.offsetHeight, gap = 18;
-      // beside the cursor; flip to the other side when it would leave the window
-      let x = e.clientX - m.left + gap, y = e.clientY - m.top - h - gap;
-      if (x + w > m.width) x -= w + gap * 2;
-      if (y < 0) y += h + gap * 2;
-      fabricZoom.style.left = x + "px";
-      fabricZoom.style.top = y + "px";
-      const box = fzImg.clientWidth, bw = box * FZ, bh = bw * ratio;
-      const clamp = (v, size) => Math.min(0, Math.max(box - size, box / 2 - v * size));
-      fzImg.style.backgroundImage = `url("${src}")`;
-      fzImg.style.backgroundSize = `${bw}px ${bh}px`;
-      fzImg.style.backgroundPosition = `${clamp(fx, bw)}px ${clamp(fy, bh)}px`;
-      fabricZoom.classList.add("show");
-    }
-    rugEl.addEventListener("pointermove", (e) => {
-      if (e.buttons) return hideFabric();   // not while dragging
-      showFabric(rugImg.getAttribute("src"), e.offsetX / rugEl.offsetWidth, e.offsetY / rugEl.offsetHeight,
-        rugEl.offsetHeight / rugEl.offsetWidth, e);
-    });
-    rugEl.addEventListener("pointerleave", hideFabric);
-    rugEl.addEventListener("pointerdown", hideFabric);
-    const grid = document.getElementById("productGrid");
-    grid.addEventListener("pointermove", (e) => {
-      const thumb = e.target.closest(".thumb");
-      if (!thumb || e.pointerType === "touch") return hideFabric();
-      const img = thumb.querySelector("img"), t = thumb.getBoundingClientRect(), r = img.getBoundingClientRect();
-      showFabric(img.getAttribute("src"), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height,
-        img.naturalHeight / img.naturalWidth || 1.1, e);
-    });
-    grid.addEventListener("pointerleave", hideFabric);
-    grid.addEventListener("scroll", hideFabric, true);
     document.getElementById("btnAddCart").addEventListener("click", (e) => {
       e.stopPropagation();
       sizeDlg.classList.contains("open") ? closeSizeDlg() : openSizeDialog();
