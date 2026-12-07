@@ -569,9 +569,11 @@
   .modal .action .circle svg.thin { fill:none; stroke:#111; stroke-linecap:round; stroke-linejoin:round; }
   .modal .action .circle svg.thin * { stroke-width:1.1px; vector-effect:non-scaling-stroke; }
   .modal .action .circle svg.thin { width:24px; height:24px; }
-  /* soft round background behind the wishlist heart */
-  .modal .product-grid .product .heart { background:#ececec; border-radius:50%; width:30px; height:30px; top:4px; right:0; display:flex; align-items:center; justify-content:center; }
-  .modal .product-grid .product .heart svg { width:18px; height:18px; }
+  /* wishlist heart: grey circle over the rug's top-right corner, white heart, red when saved */
+  .modal .product-grid .product .heart { background:rgba(70,70,70,.62); border-radius:50%; width:30px; height:30px; top:calc(9% - 8px); right:calc(25% - 15px); left:auto; display:flex; align-items:center; justify-content:center; z-index:2; }
+  .modal .product-grid .product .heart svg { width:19px; height:19px; fill:#fff; stroke:#fff; }
+  .modal .product-grid .product .heart.on svg { fill:#e0302a; stroke:#e0302a; }
+  .modal .product-grid.list .product .heart { left:63px; right:auto; top:7px; }
 </style>
 </head>
 <body>
