@@ -590,6 +590,14 @@
   .size-pop #sizeDlgConfirm { border-radius:9px; }  /* same corners as the other CTAs */
   .product-grid:not(.list) .product.selected { outline-width:1px; }
   .product-grid.list .product.selected { border-width:1px; }
+  /* sheet handle: slim grabber + one chevron that flips */
+  @media (max-width:600px) {
+    .sheet-handle { padding:0; }
+    .sheet-handle button { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 40px 2px; }
+    .sheet-handle i { width:36px; height:4px; margin:0; border-radius:2px; background:#d4d4d4; }
+    .sheet-handle svg { width:20px; height:16px; stroke:#333333; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s; }
+    .modal.sheet-full .sheet-handle svg { transform:rotate(180deg); }
+  }
 </style>
 </head>
 <body>
@@ -671,9 +679,7 @@
       <!-- left panel -->
       <div class="panel">
         <div class="sheet-handle">
-          <button id="sheetUp" aria-label="Show more products"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
-          <i></i>
-          <button id="sheetDown" aria-label="Show room"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+          <button id="sheetToggle" aria-label="Show more products" aria-expanded="false"><i></i><svg viewBox="0 0 24 24"><path d="M6 14.5l6-5 6 5"/></svg></button>
         </div>
         <div class="panel-head">
           <h2>Select Products</h2>
@@ -1472,9 +1478,8 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") { wishDlg.hidden = true; compareDlg.hidden = true; } });
 
     // ---- phone product sheet: up = full list, down = back to the room ----
-    const setSheet = (full) => { modal.classList.toggle("sheet-full", full); if (!full) requestAnimationFrame(renderRug); };
-    document.getElementById("sheetUp").addEventListener("click", () => setSheet(true));
-    document.getElementById("sheetDown").addEventListener("click", () => setSheet(false));
+    const setSheet = (full) => { modal.classList.toggle("sheet-full", full); const t = document.getElementById("sheetToggle"); t.setAttribute("aria-expanded", full); t.setAttribute("aria-label", full ? "Show room" : "Show more products"); if (!full) requestAnimationFrame(renderRug); };
+    document.getElementById("sheetToggle").addEventListener("click", () => setSheet(!modal.classList.contains("sheet-full")));
   </script>
 
 </body>
