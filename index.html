@@ -596,6 +596,15 @@
     .sheet-handle svg { width:24px; height:17px; stroke:#333333; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
     .sheet-handle i { width:26px; height:2px; margin:1px 0; border-radius:1px; background:#333333; }
   }
+  /* magnify button (left of expand) and lens */
+  .stage-top.stage-mag { right:56px; border:none; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .stage-top.stage-mag.on { background:#333333; color:#fff; }
+  .modal.expanded .stage-top.stage-mag { right:76px; }
+  .modal.expanded .stage-top.stage-mag.on { background:#fff; color:#333333; }
+  .stage.magnify .rug { cursor:crosshair; touch-action:none; }
+  .mag-lens { position:absolute; z-index:30; width:180px; height:180px; box-sizing:border-box; border:3px solid #fff; border-radius:50%; background-color:#fff; background-repeat:no-repeat; box-shadow:0 10px 30px rgba(0,0,0,.3); pointer-events:none; display:none; }
+  .mag-lens.show { display:block; }
+  @media (max-width:600px) { .mag-lens { width:140px; height:140px; } }
 </style>
 </head>
 <body>
@@ -701,6 +710,8 @@
       <div class="scene">
         <div class="powered">Powered By <img src="assets/homexperia-logo.png" alt="homeXperia"></div>
         <div class="stage" id="stage">
+          <button type="button" class="stage-top stage-mag" id="btnMagnify" title="Magnify" aria-label="Magnify rug" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/></svg></button>
+          <div class="mag-lens" id="magLens" aria-hidden="true"></div>
           <div class="stage-top" id="btnExpand" title="Expand"><svg viewBox="0 0 24 24"><path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/></svg></div>
           <div class="zoom-wrap" id="zoomWrap">
           <img class="room-img" id="roomImg" src="assets/room.jpg" alt="Room preview">
@@ -1192,7 +1203,8 @@
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     };
     pinMove.addEventListener("pointerdown", startMove);
-    rugEl.addEventListener("pointerdown", startMove);   // the rug itself can always be dragged
+    // the rug itself can always be dragged (on touch, magnify mode uses the finger for the lens instead)
+    rugEl.addEventListener("pointerdown", (e) => { if (!(magOn && e.pointerType === "touch")) startMove(e); });
     function dragPin(el, fn) {
       el.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -1245,6 +1257,37 @@
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
     });
     window.addEventListener("resize", applyZoom);
+
+    // ---- magnify: switch it on, then hover (or touch) the rug to see that part up close ----
+    const magBtn = document.getElementById("btnMagnify"), lens = document.getElementById("magLens");
+    const MAG_WIDTH = 900;   // the rug is drawn this wide inside the lens
+    let magOn = false;
+    const hideLens = () => lens.classList.remove("show");
+    function showLens(e) {
+      if (!magOn || (e.pointerType !== "touch" && e.buttons)) return hideLens();   // not while dragging
+      const fx = e.offsetX / rugEl.offsetWidth, fy = e.offsetY / rugEl.offsetHeight;   // position on the rug itself, so perspective and rotation are handled
+      if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return hideLens();
+      lens.classList.add("show");
+      const d = lens.offsetWidth, bw = MAG_WIDTH, bh = bw * rugEl.offsetHeight / rugEl.offsetWidth;
+      const s = stageEl.getBoundingClientRect(), x = e.clientX - s.left, y = e.clientY - s.top;
+      let top = y - d - 20; if (top < 4) top = y + 20;
+      lens.style.left = Math.min(s.width - d - 4, Math.max(4, x - d / 2)) + "px";
+      lens.style.top = top + "px";
+      lens.style.backgroundImage = `url("${document.getElementById("rugImg").getAttribute("src")}")`;
+      lens.style.backgroundSize = `${bw}px ${bh}px`;
+      lens.style.backgroundPosition = `${d / 2 - fx * bw - 3}px ${d / 2 - fy * bh - 3}px`;   // 3px = lens border
+    }
+    function setMagnify(on) {
+      magOn = on;
+      magBtn.classList.toggle("on", on); magBtn.setAttribute("aria-pressed", on);
+      stageEl.classList.toggle("magnify", on);
+      if (!on) hideLens();
+    }
+    magBtn.addEventListener("click", () => setMagnify(!magOn));
+    ["pointermove", "pointerdown"].forEach(t => rugEl.addEventListener(t, showLens));
+    ["pointerleave", "pointercancel"].forEach(t => rugEl.addEventListener(t, hideLens));
+    rugEl.addEventListener("pointerup", (e) => { if (e.pointerType === "touch") hideLens(); });
+    stageEl.addEventListener("wheel", hideLens, { passive: true });
 
     // ---- expand / collapse the preview ----
     const EXPAND_ICON = "M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6";
